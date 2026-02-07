@@ -27,20 +27,10 @@ XPND_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/xpnd"
 
 _xpnd_expand() {
   emulate -L zsh
-  setopt localoptions noglob
+  setopt noglob
 
-  # Extract the word immediately before the cursor
   local word=${LBUFFER##* }
-
-  # Empty word means cursor is after a space - nothing to expand
   [[ -z "$word" ]] && return 1
-
-  # Also handle the case where the word IS the entire buffer (no spaces)
-  if [[ "$LBUFFER" == "$word" ]]; then
-    word="$LBUFFER"
-  fi
-
-  # Fast path: O(1) hash lookup, skip if no match
   if [[ -n "${XPND_ABBRS[$word]+x}" ]]; then
     LBUFFER="${LBUFFER%$word}${XPND_ABBRS[$word]}"
     return 0
@@ -81,7 +71,7 @@ bindkey '^ ' _xpnd_literal_space
 # ── Persistence ──────────────────────────────────────────────────────
 
 _xpnd_save() {
-  mkdir -p "$XPND_DIR"
+  [[ -d "$XPND_DIR" ]] || mkdir -p "$XPND_DIR"
   # Write abbreviations as a sourceable zsh file
   local tmpfile="$XPND_DIR/abbrevs.zsh.tmp"
   {

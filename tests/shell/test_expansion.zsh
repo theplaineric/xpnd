@@ -2,8 +2,6 @@
 # xpnd test suite
 # Run: zsh tests/shell/test_expansion.zsh
 
-# set -e  # Disabled: expansion tests return non-zero on no-match, which is expected
-
 # ── Test Framework ───────────────────────────────────────────────────
 
 typeset -g TESTS_RUN=0
@@ -27,23 +25,6 @@ assert_eq() {
   fi
 }
 
-assert_ne() {
-  local unexpected="$1"
-  local actual="$2"
-  local msg="$3"
-  TESTS_RUN=$((TESTS_RUN + 1))
-
-  if [[ "$unexpected" != "$actual" ]]; then
-    TESTS_PASSED=$((TESTS_PASSED + 1))
-    echo "  PASS: $msg"
-  else
-    TESTS_FAILED=$((TESTS_FAILED + 1))
-    echo "  FAIL: $msg"
-    echo "    should not be: '$unexpected'"
-    echo "    actual:        '$actual'"
-  fi
-}
-
 # ── Setup ────────────────────────────────────────────────────────────
 
 # Create temp dir for test config
@@ -51,21 +32,13 @@ TEST_DIR=$(mktemp -d)
 export XDG_CONFIG_HOME="$TEST_DIR"
 export XPND_DIR="$TEST_DIR/xpnd"
 
-# Source the plugin (non-interactive mode - no ZLE)
-# We need to test the logic functions directly
-typeset -gA XPND_ABBRS
+# Stub ZLE commands for non-interactive mode
+zle() { : }
+bindkey() { : }
 
-# Source only the non-ZLE parts
-# We simulate the plugin by defining functions directly
+# Source the plugin directly
 source_dir="$(cd "$(dirname "$0")/../.." && pwd)"
-
-# Source the plugin but skip ZLE registration (not available in script mode)
-# We extract the functions we need
-eval "$(sed -n '/^_xpnd_expand/,/^}/p' "$source_dir/xpnd.plugin.zsh")"
-eval "$(sed -n '/^_xpnd_save/,/^}/p' "$source_dir/xpnd.plugin.zsh")"
-eval "$(sed -n '/^xpnd-add/,/^}/p' "$source_dir/xpnd.plugin.zsh")"
-eval "$(sed -n '/^xpnd-rm/,/^}/p' "$source_dir/xpnd.plugin.zsh")"
-eval "$(sed -n '/^xpnd-ls/,/^}/p' "$source_dir/xpnd.plugin.zsh")"
+source "$source_dir/xpnd.plugin.zsh"
 
 # ── Tests: Abbreviation Management ──────────────────────────────────
 
@@ -99,7 +72,7 @@ assert_eq "1" "$rm_status" "should fail when removing non-existent abbreviation"
 # Test: Add with no arguments
 local add_status=0
 output=$(xpnd-add 2>&1) || add_status=$?
-assert_ne "0" "$add_status" "should fail with no arguments"
+assert_eq "1" "$add_status" "should fail with no arguments"
 
 # Test: List abbreviations
 XPND_ABBRS=()
